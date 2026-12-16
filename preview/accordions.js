@@ -94,13 +94,16 @@ const renderers = {
 
   // A placeholder video area with a big play button, then paragraphs below.
   film(md, panel) {
-    const placeholder = document.createElement('div');
-    placeholder.className = 'film-placeholder';
-    const play = document.createElement('button');
-    play.className = 'play-button';
-    play.setAttribute('aria-label', 'Play film');
-    placeholder.appendChild(play);
-    panel.appendChild(placeholder);
+    const embed = document.createElement('div');
+    embed.className = 'film-embed';
+    embed.style.cssText = 'aspect-ratio:16/9;position:relative;';
+    embed.innerHTML = '<iframe src="https://player.vimeo.com/video/1250649688?h=e881e9200a&amp;autopause=0&amp;player_id=0&amp;app_id=58479" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;" title="Mending Shadows (eng)"></iframe>';
+    panel.appendChild(embed);
+    if (!document.querySelector('script[src="https://player.vimeo.com/api/player.js"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://player.vimeo.com/api/player.js';
+      document.body.appendChild(s);
+    }
     this.paragraphs(md, panel);
   },
 

@@ -283,8 +283,14 @@ h2, .event-time, .event-title {
   margin: 0 0 20px 0;
   box-sizing: border-box;
 }
+.film-embed {
+  width: 50%;
+  margin: 0 0 20px 0;
+  box-sizing: border-box;
+}
 @media (max-width: 1000px) {
-  .film-placeholder {
+  .film-placeholder,
+  .film-embed {
     width: 100%;
   }
 }
