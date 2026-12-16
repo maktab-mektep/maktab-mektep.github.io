@@ -7,12 +7,114 @@ const renderers = {
       /\[([^\]]+)\]\(([^)]+)\)/g,
       (_, text, url) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`
     );
-    md.trim().split(/\n\s*\n/).forEach(para => {
+    md.trim().split(/\n\s*\n/).forEach((para, i) => {
       const p = document.createElement('p');
       p.className = 'about-text';
+      if (i > 0) p.style.marginLeft = (i * 100) + 'px';
       p.innerHTML = linkify(para.trim());
       panel.appendChild(p);
     });
+  },
+
+  // A thumbnail grid that opens a fullscreen lightbox carousel on click.
+  gallery(md, panel) {
+    const imgs = md.trim().split('\n').map(s => s.trim()).filter(Boolean);
+    if (!imgs.length) return;
+
+    // Horizontal filmstrip of thumbnails, browsed with arrow buttons.
+    const scroller = document.createElement('div');
+    scroller.className = 'gallery-scroller';
+
+    const strip = document.createElement('div');
+    strip.className = 'gallery-strip';
+    imgs.forEach((src, idx) => {
+      const thumb = document.createElement('img');
+      thumb.className = 'gallery-thumb';
+      thumb.src = src;
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+      thumb.addEventListener('click', () => open(idx));
+      const classify = () => {
+        if (thumb.naturalWidth > thumb.naturalHeight) thumb.classList.add('landscape');
+      };
+      if (thumb.complete && thumb.naturalWidth) classify();
+      else thumb.addEventListener('load', classify);
+      strip.appendChild(thumb);
+    });
+
+    const left = document.createElement('button');
+    left.className = 'carousel-nav carousel-prev strip-nav';
+    left.setAttribute('aria-label', 'Scroll left');
+
+    const right = document.createElement('button');
+    right.className = 'carousel-nav carousel-next strip-nav';
+    right.setAttribute('aria-label', 'Scroll right');
+
+    // Below 1000px each thumb fills the viewport, so page by a full image.
+    const step = () => window.innerWidth <= 1000 ? strip.clientWidth : Math.max(strip.clientWidth * 0.8, 200);
+    left.addEventListener('click', () => strip.scrollBy({ left: -step(), behavior: 'smooth' }));
+    right.addEventListener('click', () => strip.scrollBy({ left: step(), behavior: 'smooth' }));
+
+    scroller.append(left, strip, right);
+    panel.appendChild(scroller);
+
+    // Fullscreen lightbox (built once, reused).
+    const box = document.createElement('div');
+    box.className = 'lightbox';
+    box.innerHTML = `
+      <button class="lightbox-close" aria-label="Close">×</button>
+      <button class="carousel-nav carousel-prev" aria-label="Previous photo"></button>
+      <img class="lightbox-img" alt="">
+      <button class="carousel-nav carousel-next" aria-label="Next photo"></button>
+      <div class="lightbox-counter"></div>`;
+    const bigImg = box.querySelector('.lightbox-img');
+    const counter = box.querySelector('.lightbox-counter');
+    let i = 0;
+
+    const show = n => {
+      i = (n + imgs.length) % imgs.length;
+      bigImg.src = imgs[i];
+      counter.textContent = `${i + 1} / ${imgs.length}`;
+    };
+    const open = n => { show(n); box.classList.add('open'); };
+    const close = () => box.classList.remove('open');
+
+    box.querySelector('.lightbox-close').addEventListener('click', close);
+    box.querySelector('.carousel-prev').addEventListener('click', () => show(i - 1));
+    box.querySelector('.carousel-next').addEventListener('click', () => show(i + 1));
+    box.addEventListener('click', e => { if (e.target === box) close(); });
+    document.addEventListener('keydown', e => {
+      if (!box.classList.contains('open')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') show(i - 1);
+      else if (e.key === 'ArrowRight') show(i + 1);
+    });
+    document.body.appendChild(box);
+  },
+
+  // A placeholder video area with a big play button, then paragraphs below.
+  film(md, panel) {
+    const embed = document.createElement('div');
+    embed.className = 'film-embed';
+    embed.style.cssText = 'aspect-ratio:16/9;position:relative;';
+    embed.innerHTML = '<iframe src="https://player.vimeo.com/video/1250649688?h=e881e9200a&amp;autopause=0&amp;player_id=0&amp;app_id=58479" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;" title="Mending Shadows (eng)"></iframe>';
+    panel.appendChild(embed);
+    if (!document.querySelector('script[src="https://player.vimeo.com/api/player.js"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://player.vimeo.com/api/player.js';
+      document.body.appendChild(s);
+    }
+    this.paragraphs(md, panel);
+  },
+
+  // Gratitude text followed by the partner logos image.
+  partners(md, panel) {
+    this.paragraphs(md, panel);
+    const img = document.createElement('img');
+    img.id = 'partner-logos';
+    img.src = 'logos.png';
+    img.alt = 'Partner logos';
+    panel.appendChild(img);
   },
 
   // Two columns marked by COL1: / COL2: in the source.
@@ -69,8 +171,4 @@ document.querySelectorAll('.accordion-panel').forEach(panel => {
     .then(r => r.text())
     .then(md => renderers[panel.dataset.render](md, panel));
 });
-
-fetch('footer.md')
-  .then(r => r.text())
-  .then(md => renderers.paragraphs(md, document.getElementById('footer')));
 

@@ -1,2 +1,0 @@
-# website
-summer school website

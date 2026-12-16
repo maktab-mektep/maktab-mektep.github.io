@@ -1,1 +1,1 @@
-We would like to express our gratitude to the project partners — the Central Asia Office of the Rosa Luxemburg Foundation and Yessenov University — for their trust and for the opportunity to meet new friends and like-minded people in the city of Aktau
+We are grateful to our partners—the Rosa Luxemburg Foundation's Central Asia Office and Yessenov University—for their trust and support, and for bringing us together with new friends and like-minded people in Aktau.
